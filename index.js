@@ -9,6 +9,7 @@ const MALFORMED_HOST_ERROR = 'URI host is malformed.'
 // ASCII characters outside the RFC 3986 reg-name set (unreserved, sub-delims
 // and "%" for pct-encoded): C0 controls, space, DEL, and "#/:<>?@[\]^`{|}.
 const FORBIDDEN_DOMAIN_HOST_CHARACTER = /[\0-\x20"#/:<>?@[\\\]^`{|}\x7F]/u
+const NON_ASCII_CHARACTER = /[^\0-\x7F]/u
 
 /**
  * RFC 3986 section 3.1 does not allow percent-encoding in a scheme, so the
@@ -109,7 +110,7 @@ function resolve (baseURI, relativeURI, options) {
   // parser can reject them even though fast-uri preserves them safely as RFC
   // 3986 data. A raw non-ASCII host must still fail closed if conversion fails.
   const encodedASCIIHost = resolvedHost && resolvedHost.indexOf('%') !== -1 &&
-    !/\P{ASCII}/u.test(resolvedHost)
+    !NON_ASCII_CHARACTER.test(resolvedHost)
   if (resolved.error && !encodedASCIIHost) {
     throw new Error(resolved.error)
   }
@@ -548,6 +549,31 @@ function isHostOnlyURL (url) {
 }
 
 /**
+ * Whether a backslash, TAB, LF or CR appears before the end of the authority.
+ * It can return true for input that the authority guards accept, but it never
+ * returns false for input that they reject.
+ * @param {string} uri
+ * @returns {boolean}
+ */
+function hasAuthorityControlChar (uri) {
+  // 0: scheme, 1: separators, 2: authority
+  let state = 0
+  for (let i = 0; i < uri.length; i++) {
+    const code = uri.charCodeAt(i)
+    if (code === 92 || code === 9 || code === 10 || code === 13) return true // '\\', TAB, LF, CR
+    if (code === 63 || code === 35) return false // '?', '#'
+    if (state === 0) {
+      if (code === 58 || code === 47) state = 1 // ':', '/'
+    } else if (state === 1) {
+      if (code !== 47) state = 2
+    } else if (code === 47) {
+      return false
+    }
+  }
+  return false
+}
+
+/**
  * @param {string} uri
  * @param {import('./types/index').Options} [opts]
  * @param {boolean} [compareAsciiHost=false] - report the ASCII domain-host form
@@ -595,7 +621,10 @@ function parseWithStatus (uri, opts, compareAsciiHost = false) {
   // act as a host delimiter here while Node's native URL parses a different
   // host (SSRF / redirect / origin-allowlist bypass). Percent-encoded %5C is
   // untouched and remains valid encoded data.
-  const authorityMatch = uri.match(AUTHORITY_PREFIX)
+  // Both guards below read only the scheme, the separators and the authority,
+  // and can only fire on a backslash, TAB, LF or CR there.
+  const mayHaveBadAuthority = hasAuthorityControlChar(uri)
+  const authorityMatch = mayHaveBadAuthority ? uri.match(AUTHORITY_PREFIX) : null
   if (authorityMatch !== null && authorityMatch[1].indexOf('\\') !== -1) {
     parsed.error = 'URI authority must not contain a literal backslash.'
     malformedAuthorityOrPort = true
@@ -607,7 +636,7 @@ function parseWithStatus (uri, opts, compareAsciiHost = false) {
   // Node strips) means the authority fast-uri parses differs from the one Node's
   // URL resolves. Reject rather than rewrite, mirroring the literal-backslash
   // guard above. Percent-encoded forms (%5C, %09) are untouched, valid data.
-  const introducerMatch = uri.match(AUTHORITY_INTRODUCER_REGION)
+  const introducerMatch = mayHaveBadAuthority ? uri.match(AUTHORITY_INTRODUCER_REGION) : null
   if (introducerMatch !== null) {
     const region = introducerMatch[1]
     const normalizedRegion = region.replace(/[\t\n\r]/g, '')
