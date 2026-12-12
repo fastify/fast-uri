@@ -238,6 +238,24 @@ test('Mailto serialization does not let recipient data inject URI structure', (t
   t.end()
 })
 
+test('Mailto serialization preserves recipients without a domain', (t) => {
+  for (const input of [
+    'mailto:a,b@example.com',
+    'mailto:a%2Cb,b@example.com',
+    'mailto:a?subject=hello',
+    'mailto:a@'
+  ]) {
+    const parsed = fastURI.parse(input)
+    const serialized = fastURI.serialize(parsed)
+    const reparsed = fastURI.parse(serialized)
+    t.equal(serialized, input, 'preserves ' + input)
+    t.deepEqual(reparsed.to, parsed.to, 'recipients round-trip for ' + input)
+    t.equal(reparsed.error, parsed.error, 'invalid domain is still reported for ' + input)
+    t.equal(fastURI.normalize(input), input, 'normalization preserves ' + input)
+  }
+  t.end()
+})
+
 test('Mailto encoding is consistent across the fast/slow path boundary', (t) => {
   // The encoder returns the input untouched when every character is allowed,
   // and only then falls back to the per-character loop. Both branches must
