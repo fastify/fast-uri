@@ -208,6 +208,21 @@ function resolveComponent (base, relative, options, skipNormalization) {
 
   target.fragment = relative.fragment
 
+  // Re-normalizing above parses the inputs scheme-neutrally, so a
+  // scheme-relative reference to a legacy numeric IPv4 host ("//127.1/") keeps
+  // its alternate spelling in `target.host` while `resolve()` serializes the
+  // canonical form ("127.0.0.1"). Canonicalize the resolved host against the
+  // final scheme so `resolveComponent()` returns the same host `resolve()`
+  // emits, keeping component inspection and serialization of one reference
+  // consistent. Only applied when normalization runs; `resolve()` passes
+  // `skipNormalization` and applies the same canonicalization itself.
+  if (!skipNormalization) {
+    const resolvedSchemeHandler = getSchemeHandler((options && options.scheme) || target.scheme)
+    const resolvedHostIsIP = target.host !== undefined && target.host !== '' &&
+      (isIPv4(target.host) || normalizeIPv6(target.host).isIPV6)
+    canonicalizeHost(target, options, resolvedSchemeHandler, resolvedHostIsIP)
+  }
+
   return target
 }
 

@@ -26,6 +26,52 @@ function whatwgHost (host) {
   }
 }
 
+test('resolveComponent reports the same canonical host as resolve for legacy IPv4 hosts', (t) => {
+  // A scheme-relative reference to a legacy numeric IPv4 form must not keep an
+  // alternate spelling that `resolve()` later canonicalizes. Given the same
+  // input, `resolveComponent()` and `resolve()` should agree on the canonical
+  // host so inspecting a component and serializing it stay consistent.
+  for (const [mode, options] of MODES) {
+    for (const scheme of SCHEMES) {
+      for (const host of LEGACY_IPV4_HOSTS) {
+        const base = `${scheme}://base.example/`
+        const relative = `//${host}/private`
+        const label = `${mode} ${scheme} //${host}/`
+
+        const componentHost = fastURI.resolveComponent(
+          fastURI.parse(base),
+          fastURI.parse(relative),
+          options
+        ).host
+        const resolvedHost = fastURI.parse(
+          fastURI.resolve(base, relative, options)
+        ).host
+
+        t.equal(componentHost, '127.0.0.1', `${label} resolveComponent canonicalizes`)
+        t.equal(componentHost, resolvedHost, `${label} matches resolve`)
+      }
+    }
+  }
+  t.end()
+})
+
+test('resolveComponent canonicalizes a resolved host against the final scheme', (t) => {
+  const base = 'http://example.test/'
+
+  // The resolved scheme comes from the base, so a scheme-relative reference is
+  // canonicalized with the HTTP host rules even though it was parsed
+  // scheme-neutrally.
+  t.equal(fastURI.resolveComponent(fastURI.parse(base), fastURI.parse('//127.1/')).host, '127.0.0.1')
+  // A reference carrying its own scheme canonicalizes with that scheme.
+  t.equal(fastURI.resolveComponent(fastURI.parse(base), fastURI.parse('http://2130706433/')).host, '127.0.0.1')
+  // An absolute host already in canonical form is unchanged.
+  t.equal(fastURI.resolveComponent(fastURI.parse(base), fastURI.parse('//127.0.0.1/')).host, '127.0.0.1')
+  // Unicode domain hosts are canonicalized (punycode in ASCII mode).
+  t.equal(fastURI.resolveComponent(fastURI.parse(base), fastURI.parse('//bücher.de/')).host, 'xn--bcher-kva.de')
+
+  t.end()
+})
+
 test('legacy IPv4 hosts canonicalize to dotted decimal regardless of unicodeSupport', (t) => {
   for (const [mode, options] of MODES) {
     for (const scheme of SCHEMES) {
