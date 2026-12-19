@@ -72,6 +72,27 @@ test('resolveComponent canonicalizes a resolved host against the final scheme', 
   t.end()
 })
 
+test('resolveComponent keeps an encoded ASCII host that resolve accepts', (t) => {
+  const base = 'http://example.test/'
+
+  for (const [mode, options] of MODES) {
+    for (const relative of ['//a%2Fb/', '//a%00b.example/', '//trusted.com%40evil.com/path']) {
+      const component = fastURI.resolveComponent(
+        fastURI.parse(base, options),
+        fastURI.parse(relative, options),
+        options
+      )
+      const resolved = fastURI.resolve(base, relative, options)
+      const label = `${mode} ${relative}`
+
+      t.equal(component.error, undefined, `${label} does not report a conversion error`)
+      t.equal(component.host, fastURI.parse(resolved, options).host, `${label} host matches resolve`)
+      t.equal(fastURI.serialize(component, options), resolved, `${label} serializes like resolve`)
+    }
+  }
+  t.end()
+})
+
 test('legacy IPv4 hosts canonicalize to dotted decimal regardless of unicodeSupport', (t) => {
   for (const [mode, options] of MODES) {
     for (const scheme of SCHEMES) {

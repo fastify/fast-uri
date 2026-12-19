@@ -28,6 +28,18 @@ function validateScheme (scheme) {
 }
 
 /**
+ * Percent escapes in an ASCII reg-name are encoded data. The WHATWG hostname
+ * parser can reject them even though fast-uri preserves them safely as RFC
+ * 3986 data. A raw non-ASCII host must still fail closed if conversion fails.
+ *
+ * @param {string|undefined} host
+ * @returns {boolean}
+ */
+function isEncodedASCIIHost (host) {
+  return Boolean(host && host.indexOf('%') !== -1 && !NON_ASCII_CHARACTER.test(host))
+}
+
+/**
  * @template {import('./types/index').URIComponent|string} T
  * @param {T} uri
  * @param {import('./types/index').Options} [options]
@@ -106,11 +118,7 @@ function resolve (baseURI, relativeURI, options) {
     throw new Error(MALFORMED_HOST_ERROR)
   }
   canonicalizeHost(resolved, options || {}, resolvedSchemeHandler, resolvedHostIsIP)
-  // Percent escapes in an ASCII reg-name are encoded data. The WHATWG hostname
-  // parser can reject them even though fast-uri preserves them safely as RFC
-  // 3986 data. A raw non-ASCII host must still fail closed if conversion fails.
-  const encodedASCIIHost = resolvedHost && resolvedHost.indexOf('%') !== -1 &&
-    !NON_ASCII_CHARACTER.test(resolvedHost)
+  const encodedASCIIHost = isEncodedASCIIHost(resolvedHost)
   if (resolved.error && !encodedASCIIHost) {
     throw new Error(resolved.error)
   }
@@ -217,10 +225,20 @@ function resolveComponent (base, relative, options, skipNormalization) {
   // consistent. Only applied when normalization runs; `resolve()` passes
   // `skipNormalization` and applies the same canonicalization itself.
   if (!skipNormalization) {
-    const resolvedSchemeHandler = getSchemeHandler((options && options.scheme) || target.scheme)
-    const resolvedHostIsIP = target.host !== undefined && target.host !== '' &&
-      (isIPv4(target.host) || normalizeIPv6(target.host).isIPV6)
+    const resolvedSchemeHandler = getSchemeHandler(options.scheme || target.scheme)
+    const resolvedHost = target.host
+    const resolvedHostIsIP = resolvedHost !== undefined && resolvedHost !== '' &&
+      (isIPv4(resolvedHost) || normalizeIPv6(resolvedHost).isIPV6)
     canonicalizeHost(target, options, resolvedSchemeHandler, resolvedHostIsIP)
+    // Match resolve(): percent escapes in an ASCII reg-name are data even when
+    // the WHATWG host parser rejects them. A forbidden or raw non-ASCII host
+    // still reports its error.
+    if (
+      isEncodedASCIIHost(resolvedHost) &&
+      !hasForbiddenDomainHost(target, options, resolvedSchemeHandler, resolvedHostIsIP)
+    ) {
+      delete target.error
+    }
   }
 
   return target
