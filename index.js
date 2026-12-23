@@ -864,3 +864,12 @@ const fastUri = {
 module.exports = fastUri
 module.exports.default = fastUri
 module.exports.fastUri = fastUri
+
+// Explicit assignments let Node.js statically detect these as ESM named exports.
+module.exports.SCHEMES = SCHEMES
+module.exports.normalize = normalize
+module.exports.resolve = resolve
+module.exports.resolveComponent = resolveComponent
+module.exports.equal = equal
+module.exports.serialize = serialize
+module.exports.parse = parse
