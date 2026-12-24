@@ -119,7 +119,10 @@ test('UUID Equals', (t) => {
 
 test('WS Equal', (t) => {
   const suite = [
-    { pair: ['WS://ABC.COM:80/chat#one', 'ws://abc.com/chat'], result: true }
+    { pair: ['WS://ABC.COM:80/chat#one', 'ws://abc.com/chat'], result: true },
+    { pair: ['ws://abc.com/chat/..', 'ws://abc.com/'], result: true },
+    { pair: ['ws://abc.com/./?a=b', 'ws://abc.com?a=b'], result: true },
+    { pair: ['ws://abc.com/chat/.', 'ws://abc.com/'], result: false }
   ]
 
   runTest(t, suite)
@@ -128,7 +131,10 @@ test('WS Equal', (t) => {
 
 test('WSS Equal', (t) => {
   const suite = [
-    { pair: ['WSS://ABC.COM:443/chat#one', 'wss://abc.com/chat'], result: true }
+    { pair: ['WSS://ABC.COM:443/chat#one', 'wss://abc.com/chat'], result: true },
+    { pair: ['wss://abc.com/chat/..', 'wss://abc.com/'], result: true },
+    { pair: ['wss://abc.com/./?a=b', 'wss://abc.com?a=b'], result: true },
+    { pair: ['wss://abc.com/chat/.', 'wss://abc.com/'], result: false }
   ]
 
   runTest(t, suite)
