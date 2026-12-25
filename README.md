@@ -23,6 +23,7 @@ A domain host or a `mailto` recipient domain whose final label is an IPv4 number
 
 *	`scheme` (string)
 	Indicates the scheme that the URI should be treated as, overriding the URI's normal scheme parsing behavior.
+	With `ws` or `wss`, the option also determines the `secure` flag and the scheme of the normalized URI. With `http` or `https`, a URI keeps its own scheme, and the option determines the default port of a scheme-relative URI.
 
 *	`reference` (string)
 	If set to `"suffix"`, it indicates that the URI is in the suffix format and the parser will use the option's `scheme` property to determine the URI's scheme.
