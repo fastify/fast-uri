@@ -123,6 +123,43 @@ fast-uri supports inserting custom [scheme](https://en.wikipedia.org/wiki/URI_sc
 *	urn:uuid \[[RFC 4122](https://www.ietf.org/rfc/rfc4122.txt)\]
 *	mailto \[[RFC 6068](https://www.rfc-editor.org/rfc/rfc6068)\]
 
+### Mailto
+
+For `mailto` URIs, `parse()` exposes recipients in `to`, and the subject and
+message text in `subject` and `body`:
+
+```js
+const uri = require('fast-uri')
+const message = uri.parse('mailto:alice@example.com?subject=Hello%20world&body=Hi%20Alice')
+
+message.to // ['alice@example.com']
+message.subject // 'Hello world'
+message.body // 'Hi Alice'
+```
+
+Pass these fields to `serialize()` when constructing a mailto URI:
+
+```js
+uri.serialize({
+  scheme: 'mailto',
+  to: ['alice@example.com'],
+  subject: 'Hello world',
+  body: 'Hi Alice'
+})
+// 'mailto:alice@example.com?subject=Hello%20world&body=Hi%20Alice'
+```
+
+Other header fields, such as `cc`, are available through the `headers` object:
+
+```js
+uri.serialize({
+  scheme: 'mailto',
+  to: ['alice@example.com'],
+  headers: { cc: 'bob@example.com' }
+})
+// 'mailto:alice@example.com?cc=bob@example.com'
+```
+
 
 ## Benchmarks
 
@@ -168,7 +205,6 @@ WHATWG URL benchmark
 
 ## TODO
 
-- [ ] Support MailTo
 - [ ] Be 100% iso compatible with uri-js
 
 ## License
