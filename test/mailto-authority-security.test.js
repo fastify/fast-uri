@@ -11,12 +11,12 @@ const fastURI = require('..')
 // pass (unbounded growth for a renormalize-to-fixpoint consumer).
 
 const authorityForms = [
-  ['mailto://h/a', 'mailto:%2Fa@'],
+  ['mailto://h/a', 'mailto:%2Fa'],
   ['mailto://h/a@b', 'mailto:%2Fa@b'],
-  ['mailto://h/', 'mailto:%2F@'],
-  ['mailto://h/a,b', 'mailto:%2Fa@,b@'],
-  ['mailto://user@h/a', 'mailto:%2Fa@'],
-  ['mailto://h:8080/a', 'mailto:%2Fa@'],
+  ['mailto://h/', 'mailto:%2F'],
+  ['mailto://h/a,b', 'mailto:%2Fa,b'],
+  ['mailto://user@h/a', 'mailto:%2Fa'],
+  ['mailto://h:8080/a', 'mailto:%2Fa'],
   ['mailto://', 'mailto://'],
   // recipients can come from a `to=` hfield even when the path is empty
   ['mailto://h?to=x@y', 'mailto:x@y'],
