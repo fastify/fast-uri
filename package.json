@@ -63,6 +63,6 @@
     "neostandard": "^0.13.0",
     "playwright-test": "^15.0.1",
     "tape": "^5.8.1",
-    "tstyche": "^7.0.0"
+    "tstyche": "^8.0.0"
   }
 }
