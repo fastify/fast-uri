@@ -343,7 +343,7 @@ test('URI Serialization', (t) => {
   t.end()
 })
 
-test('URI Resolving', { skip: true }, (t) => {
+test('URI Resolving', (t) => {
   // normal examples from RFC 3986
   const base = 'uri://a/b/c/d;p?q'
   t.equal(fastURI.resolve(base, 'g:h'), 'g:h', 'g:h')
