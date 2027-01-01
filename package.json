@@ -49,13 +49,13 @@
     "lint": "eslint",
     "lint:fix": "eslint --fix",
     "test": "npm run test:unit",
-    "test:browser:chromium": "playwright-test ./test/* --runner tape --browser=chromium",
-    "test:browser:firefox": "playwright-test ./test/* --runner tape --browser=firefox",
-    "test:browser:webkit": "playwright-test ./test/* --runner tape --browser=webkit",
+    "test:browser:chromium": "playwright-test \"test/*.test.js\" --runner node-test --browser=chromium",
+    "test:browser:firefox": "playwright-test \"test/*.test.js\" --runner node-test --browser=firefox",
+    "test:browser:webkit": "playwright-test \"test/*.test.js\" --runner node-test --browser=webkit",
     "test:browser": "npm run test:browser:chromium && npm run test:browser:firefox && npm run test:browser:webkit",
     "test:unit": "tape test/**/*.js",
     "test:unit:dev": "npm run test:unit -- --coverage-report=html",
-    "test:typescript": "tstyche"
+    "test:typescript": "tstyche --target \">=6.0 <8.0\""
   },
   "devDependencies": {
     "ajv": "^8.16.0",
