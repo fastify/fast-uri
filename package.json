@@ -55,7 +55,7 @@
     "test:browser": "npm run test:browser:chromium && npm run test:browser:firefox && npm run test:browser:webkit",
     "test:unit": "tape test/**/*.js",
     "test:unit:dev": "npm run test:unit -- --coverage-report=html",
-    "test:typescript": "tstyche"
+    "test:typescript": "tstyche --target \">=6.0 <8.0\""
   },
   "devDependencies": {
     "ajv": "^8.16.0",
